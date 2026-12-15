@@ -14,7 +14,7 @@ swift build -c release
 ./.build/release/notif list 20          # 最近 20 条，JSON 数组
 ./.build/release/notif search bark     # 某个 App 的通知
 ./.build/release/notif get <ID>        # 某条通知的详情
-./.build/release/notif serve     # 常驻：AX 实时监听 + 对账轮询
+./.build/release/notif watch     # 常驻：AX 实时监听 + 对账轮询
 ```
 
 首次运行需要**辅助功能**权限：
@@ -24,7 +24,7 @@ swift build -c release
 
 | 命令 | 说明 |
 | --- | --- |
-| `serve` | 常驻。AX 实时监听 + 对账轮询（默认命令） |
+| `watch` | 常驻。AX 实时监听 + 对账轮询（默认命令） |
 | `once` | 跑一次对账就退出，适合验证解析是否正常 |
 | `list [N]` | 以 **JSON 数组**输出最近 N 条（默认 20） |
 | `get <ID>` | 按通知 ID 取一条，输出 **JSON 对象**；找不到输出 `null` 且退出码 1 |

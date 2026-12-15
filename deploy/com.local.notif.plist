@@ -9,7 +9,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/Users/YOURNAME/projects/notification/.build/release/notif</string>
-        <string>serve</string>
+        <string>watch</string>
     </array>
 
     <key>RunAtLoad</key>
