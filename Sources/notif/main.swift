@@ -13,9 +13,11 @@ notif — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQL
   notif get <ID>         按通知 ID 取一条，输出 JSON 对象（找不到输出 null）
   notif search <App> [N] 按 App（bundle id 或显示名，子串匹配）输出最近 N 条；
                           不带参数时列出库里有哪些 App
-  notif ax [秒数]        只打印 AX 横幅事件（调试触发器用，默认 30s）
   notif init             写入默认配置并建库
   notif status           显示配置、库路径、来源可用性、记录数
+
+调试:
+  notif debug ax [秒数]  只打印 AX 横幅事件（排障用，默认 30s）
 
 配置: ~/.config/notif/config.json
       { "reconcile_interval": 60, "db_path": "...", "log_level": "info" }
@@ -197,8 +199,11 @@ case "search":
     let limit = arguments.count > 2 ? (Int(arguments[2]) ?? 20) : 20
     printJSON(db.search(app: keyword, limit: limit).map(jsonObject))
 
-case "ax":
-    let seconds = arguments.count > 1 ? (Double(arguments[1]) ?? 30) : 30
+case "debug":
+    guard arguments.count > 1, arguments[1] == "ax" else {
+        fail("用法: notif debug ax [秒数]")
+    }
+    let seconds = arguments.count > 2 ? (Double(arguments[2]) ?? 30) : 30
     let watcher = AXWatcher()
     watcher.onBanner = { banner in
         let stamp = DateFormatter()
