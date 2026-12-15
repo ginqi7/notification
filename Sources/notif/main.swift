@@ -4,20 +4,20 @@ import Foundation
 // MARK: - 帮助
 
 let usage = """
-notifd — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQLite
+notif — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQLite
 
 用法:
-  notifd run              常驻：AX 实时监听 + 对账轮询（默认）
-  notifd once             跑一次对账就退出（可用来验证解析/导入）
-  notifd list [N]         以 JSON 数组输出最近 N 条（默认 20）
-  notifd get <ID>         按通知 ID 取一条，输出 JSON 对象（找不到输出 null）
-  notifd search <App> [N] 按 App（bundle id 或显示名，子串匹配）输出最近 N 条；
+  notif run              常驻：AX 实时监听 + 对账轮询（默认）
+  notif once             跑一次对账就退出（可用来验证解析/导入）
+  notif list [N]         以 JSON 数组输出最近 N 条（默认 20）
+  notif get <ID>         按通知 ID 取一条，输出 JSON 对象（找不到输出 null）
+  notif search <App> [N] 按 App（bundle id 或显示名，子串匹配）输出最近 N 条；
                           不带参数时列出库里有哪些 App
-  notifd ax [秒数]        只打印 AX 横幅事件（调试触发器用，默认 30s）
-  notifd init             写入默认配置并建库
-  notifd status           显示配置、库路径、来源可用性、记录数
+  notif ax [秒数]        只打印 AX 横幅事件（调试触发器用，默认 30s）
+  notif init             写入默认配置并建库
+  notif status           显示配置、库路径、来源可用性、记录数
 
-配置: ~/Library/Application Support/notifd/config.json
+配置: ~/Library/Application Support/notif/config.json
       { "reconcile_interval": 60, "db_path": "...", "log_level": "info" }
 
 需要「辅助功能」权限（系统设置 → 隐私与安全性 → 辅助功能）。
@@ -147,7 +147,7 @@ case "once":
     print("库内共 \(db.count()) 条")
 
 case "lookup":
-    guard arguments.count > 1 else { fail("用法: notifd lookup <identifier>") }
+    guard arguments.count > 1 else { fail("用法: notif lookup <identifier>") }
     let identifier = Identifiers.normalize(arguments[1])
     let local = LocalStore()
     if let hit = local?.notification(identifier: identifier) {
@@ -170,7 +170,7 @@ case "list":
 
 case "get":
     // 按 ID 取单条通知，输出 JSON 对象；找不到输出 null 并以退出码 1 结束
-    guard arguments.count > 1 else { fail("用法: notifd get <identifier>") }
+    guard arguments.count > 1 else { fail("用法: notif get <identifier>") }
     let identifier = Identifiers.canonical(arguments[1])
     let db = makeDatabase(config)
     guard let row = db.find(identifier: identifier) else {
@@ -231,10 +231,10 @@ case "run":
     let thread = Thread {
         reconciler.loop()
     }
-    thread.name = "notifd.reconciler"
+    thread.name = "notif.reconciler"
     thread.start()
 
-    Log.info("notifd 已启动（Ctrl-C 退出）")
+    Log.info("notif 已启动（Ctrl-C 退出）")
     signal(SIGINT) { _ in
         Log.info("收到 SIGINT，退出")
         exit(0)

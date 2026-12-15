@@ -2,14 +2,14 @@ import Foundation
 
 /// 运行配置。默认值即 Design.md 里的约定。
 ///
-/// 配置文件默认位于 `~/Library/Application Support/notifd/config.json`，
+/// 配置文件默认位于 `~/Library/Application Support/notif/config.json`，
 /// 每次对账周期都会重新读取，因此改配置不需要重启进程。
 struct Config {
     /// 对账轮询间隔（秒）。默认 60s，可配置。
     var reconcileInterval: TimeInterval = 60
     /// 本项目自己的 SQLite 数据库路径。
     var dbPath: String = Config.defaultSupportDir
-        .appendingPathComponent("notifications.sqlite3").path
+        .appendingPathComponent("notif.sqlite3").path
     /// 附件策略：只存路径（当前唯一实现）。
     var attachments: String = "paths_only"
     /// 日志级别：debug / info / warn / error
@@ -21,7 +21,7 @@ struct Config {
     static var defaultSupportDir: URL {
         FileManager.default
             .homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/notifd", isDirectory: true)
+            .appendingPathComponent("Library/Application Support/notif", isDirectory: true)
     }
 
     static var defaultConfigURL: URL {

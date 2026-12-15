@@ -6,7 +6,7 @@ final class Collector {
     private let local: LocalStore?
     private let remote: RemoteStore
     private var config: Config
-    private let queue = DispatchQueue(label: "notifd.collector")
+    private let queue = DispatchQueue(label: "notif.collector")
     private var retryCount: [String: Int] = [:]
     /// AX 横幅上的显示名（补全重试时 banner 已不可用，靠这里带下去）
     private var axNames: [String: String] = [:]

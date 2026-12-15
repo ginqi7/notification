@@ -1,4 +1,4 @@
-# notifd
+# notif
 
 采集 macOS **本机通知**与 **iPhone 镜像通知**，合并写入一个 SQLite 库。
 设计见 [`Design.md`](./Design.md)，调研与踩坑见 [`Research.md`](./Research.md)。
@@ -8,13 +8,13 @@
 ```bash
 swift build -c release
 
-./.build/release/notifd init      # 写默认配置 + 建库
-./.build/release/notifd status    # 看两个来源是否可用
-./.build/release/notifd once      # 导一次历史（本机 + 镜像当前未清除的）
-./.build/release/notifd list 20          # 最近 20 条，JSON 数组
-./.build/release/notifd search bark     # 某个 App 的通知
-./.build/release/notifd get <ID>        # 某条通知的详情
-./.build/release/notifd run       # 常驻：AX 实时监听 + 对账轮询
+./.build/release/notif init      # 写默认配置 + 建库
+./.build/release/notif status    # 看两个来源是否可用
+./.build/release/notif once      # 导一次历史（本机 + 镜像当前未清除的）
+./.build/release/notif list 20          # 最近 20 条，JSON 数组
+./.build/release/notif search bark     # 某个 App 的通知
+./.build/release/notif get <ID>        # 某条通知的详情
+./.build/release/notif run       # 常驻：AX 实时监听 + 对账轮询
 ```
 
 首次运行需要**辅助功能**权限：
@@ -36,12 +36,12 @@ swift build -c release
 
 ## 配置
 
-`~/Library/Application Support/notifd/config.json`（每轮对账都会重读，改完不用重启）：
+`~/Library/Application Support/notif/config.json`（每轮对账都会重读，改完不用重启）：
 
 ```json
 {
   "reconcile_interval": 60,
-  "db_path": "~/Library/Application Support/notifd/notifications.sqlite3",
+  "db_path": "~/Library/Application Support/notif/notif.sqlite3",
   "attachments": "paths_only",
   "log_level": "info",
   "completion_retries": 6,
@@ -84,19 +84,19 @@ swift build -c release
 
 ```bash
 # 最近 5 条
-./.build/release/notifd list 5 | jq '.[] | {created_at, bundle_id, title}'
+./.build/release/notif list 5 | jq '.[] | {created_at, bundle_id, title}'
 
 # 库里有哪些 App、各多少条
-./.build/release/notifd search
+./.build/release/notif search
 
 # 某个 App 的通知（bundle id 片段、显示名、中文都能搜）
-./.build/release/notifd search bark
-./.build/release/notifd search 脚本 5
-./.build/release/notifd search com.apple.scripteditor2
+./.build/release/notif search bark
+./.build/release/notif search 脚本 5
+./.build/release/notif search com.apple.scripteditor2
 
 # 某条详情（ID 支持大小写/有无连字符）
-./.build/release/notifd get 85A590DA-DBC2-4D6F-B580-E1775D9D5B55
-./.build/release/notifd get 818938800.000000     # 非 UUID 形态的 ID 也能取
+./.build/release/notif get 85A590DA-DBC2-4D6F-B580-E1775D9D5B55
+./.build/release/notif get 818938800.000000     # 非 UUID 形态的 ID 也能取
 ```
 
 常用 SQL 查询：
@@ -117,10 +117,10 @@ from notifications where source = 'remote' order by created_at desc;
 ## 常驻运行（launchd）
 
 ```bash
-cp deploy/com.local.notifd.plist ~/Library/LaunchAgents/
+cp deploy/com.local.notif.plist ~/Library/LaunchAgents/
 # 按实际路径改 ProgramArguments
-launchctl load ~/Library/LaunchAgents/com.local.notifd.plist
-tail -f ~/Library/Logs/notifd.log
+launchctl load ~/Library/LaunchAgents/com.local.notif.plist
+tail -f ~/Library/Logs/notif.log
 ```
 
 注意：launchd 拉起的是**独立进程**，需要单独授予辅助功能权限

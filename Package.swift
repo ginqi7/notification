@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "notifd",
+    name: "notif",
     platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(
-            name: "notifd",
-            path: "Sources/notifd",
+            name: "notif",
+            path: "Sources/notif",
             linkerSettings: [.linkedLibrary("sqlite3")]
         )
     ]

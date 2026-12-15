@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.local.notifd</string>
+    <string>com.local.notif</string>
 
     <!-- 按实际路径修改 -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/YOURNAME/projects/notification/.build/release/notifd</string>
+        <string>/Users/YOURNAME/projects/notification/.build/release/notif</string>
         <string>run</string>
     </array>
 
@@ -20,8 +20,8 @@
     <string>Background</string>
 
     <key>StandardOutPath</key>
-    <string>/Users/YOURNAME/Library/Logs/notifd.log</string>
+    <string>/Users/YOURNAME/Library/Logs/notif.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/YOURNAME/Library/Logs/notifd.log</string>
+    <string>/Users/YOURNAME/Library/Logs/notif.log</string>
 </dict>
 </plist>
