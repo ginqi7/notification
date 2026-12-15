@@ -17,7 +17,7 @@ notif — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQL
   notif init             写入默认配置并建库
   notif status           显示配置、库路径、来源可用性、记录数
 
-配置: ~/Library/Application Support/notif/config.json
+配置: ~/.config/notif/config.json
       { "reconcile_interval": 60, "db_path": "...", "log_level": "info" }
 
 需要「辅助功能」权限（系统设置 → 隐私与安全性 → 辅助功能）。

@@ -36,12 +36,12 @@ swift build -c release
 
 ## 配置
 
-`~/Library/Application Support/notif/config.json`（每轮对账都会重读，改完不用重启）：
+`~/.config/notif/config.json`（每轮对账都会重读，改完不用重启）：
 
 ```json
 {
   "reconcile_interval": 60,
-  "db_path": "~/Library/Application Support/notif/notif.sqlite3",
+  "db_path": "~/.config/notif/notif.sqlite3",
   "attachments": "paths_only",
   "log_level": "info",
   "completion_retries": 6,
