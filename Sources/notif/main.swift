@@ -9,10 +9,11 @@ notif — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQL
 用法:
   notif watch            常驻：AX 实时监听 + 对账轮询（默认）
   notif once             跑一次对账就退出（可用来验证解析/导入）
-  notif list [N]         以 JSON 数组输出最近 N 条（默认 20）
+  notif list [-n N] [--app <关键词>]
+                         以 JSON 数组输出最近 N 条（默认 20）；
+                         --app 按 App（bundle id 或显示名，子串匹配，大小写不敏感）过滤
+  notif apps [N]         列出库里有哪些 App 及各多少条（JSON 数组，默认 100）
   notif get <ID>         按通知 ID 取一条，输出 JSON 对象（找不到输出 null）
-  notif search <App> [N] 按 App（bundle id 或显示名，子串匹配）输出最近 N 条；
-                          不带参数时列出库里有哪些 App
   notif init             写入默认配置并建库
   notif status           显示配置、库路径、来源可用性、记录数
 
@@ -166,9 +167,47 @@ case "lookup":
 
 case "list":
     // 输出 JSON 数组字符串（可直接 pipe 给 jq）
-    let limit = arguments.count > 1 ? (Int(arguments[1]) ?? 20) : 20
+    var limit = 20
+    var appKeyword: String?
+    var i = 1
+    func optionValue(_ name: String) -> String {
+        i += 1
+        guard i < arguments.count else { fail("选项 \(name) 缺少参数值") }
+        return arguments[i]
+    }
+    while i < arguments.count {
+        let arg = arguments[i]
+        switch arg {
+        case "-n", "--limit":
+            let raw = optionValue(arg)
+            guard let value = Int(raw), value > 0 else { fail("无效的条数: \(raw)") }
+            limit = value
+        case "--app":
+            appKeyword = optionValue(arg)
+        default:
+            if arg.hasPrefix("--app=") {
+                appKeyword = String(arg.dropFirst("--app=".count))
+            } else {
+                fail("未知参数: \(arg)\n用法: notif list [-n N] [--app <关键词>]")
+            }
+        }
+        i += 1
+    }
     let db = makeDatabase(config)
-    printJSON(db.recent(limit: limit).map(jsonObject))
+    let rows = appKeyword.map { db.search(app: $0, limit: limit) } ?? db.recent(limit: limit)
+    printJSON(rows.map(jsonObject))
+
+case "apps":
+    let limit = arguments.count > 1 ? (Int(arguments[1]) ?? 100) : 100
+    let db = makeDatabase(config)
+    let summary = db.appSummary(limit: limit).map { item -> [String: Any] in
+        [
+            "bundle_id": item.bundleId ?? NSNull(),
+            "app_name": item.appName ?? NSNull(),
+            "count": item.count
+        ]
+    }
+    printJSON(summary)
 
 case "get":
     // 按 ID 取单条通知，输出 JSON 对象；找不到输出 null 并以退出码 1 结束
@@ -181,23 +220,6 @@ case "get":
     }
     printJSON(jsonObject(for: row))
 
-case "search":
-    // 按 App 搜索通知；不带参数时列出库里有哪些 App
-    let db = makeDatabase(config)
-    guard arguments.count > 1 else {
-        let summary = db.appSummary().map { item -> [String: Any] in
-            [
-                "bundle_id": item.bundleId ?? NSNull(),
-                "app_name": item.appName ?? NSNull(),
-                "count": item.count
-            ]
-        }
-        printJSON(summary)
-        exit(0)
-    }
-    let keyword = arguments[1]
-    let limit = arguments.count > 2 ? (Int(arguments[2]) ?? 20) : 20
-    printJSON(db.search(app: keyword, limit: limit).map(jsonObject))
 
 case "debug":
     guard arguments.count > 1, arguments[1] == "ax" else {

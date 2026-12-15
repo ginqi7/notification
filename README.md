@@ -11,8 +11,8 @@ swift build -c release
 ./.build/release/notif init      # 写默认配置 + 建库
 ./.build/release/notif status    # 看两个来源是否可用
 ./.build/release/notif once      # 导一次历史（本机 + 镜像当前未清除的）
-./.build/release/notif list 20          # 最近 20 条，JSON 数组
-./.build/release/notif search bark     # 某个 App 的通知
+./.build/release/notif list -n 20             # 最近 20 条，JSON 数组
+./.build/release/notif list --app bark       # 某个 App 的通知
 ./.build/release/notif get <ID>        # 某条通知的详情
 ./.build/release/notif watch     # 常驻：AX 实时监听 + 对账轮询
 ```
@@ -26,9 +26,9 @@ swift build -c release
 | --- | --- |
 | `watch` | 常驻。AX 实时监听 + 对账轮询（默认命令） |
 | `once` | 跑一次对账就退出，适合验证解析是否正常 |
-| `list [N]` | 以 **JSON 数组**输出最近 N 条（默认 20） |
+| `list [-n N] [--app <关键词>]` | 以 **JSON 数组**输出最近 N 条（默认 20）；`--app` 按 App（bundle id 或显示名，子串匹配，大小写不敏感）过滤 |
+| `apps [N]` | 列出库里有哪些 App 及各多少条（JSON 数组，默认 100） |
 | `get <ID>` | 按通知 ID 取一条，输出 **JSON 对象**；找不到输出 `null` 且退出码 1 |
-| `search <App> [N]` | 按 App 搜索（bundle id 或显示名，子串匹配，大小写不敏感），输出 JSON 数组；**不带参数时列出库里有哪些 App** |
 | `status` | 配置、库、来源可用性、记录数、权限状态 |
 | `init` | 写默认配置并建库 |
 
@@ -89,15 +89,15 @@ swift build -c release
 
 ```bash
 # 最近 5 条
-./.build/release/notif list 5 | jq '.[] | {created_at, bundle_id, title}'
+./.build/release/notif list -n 5 | jq '.[] | {created_at, bundle_id, title}'
 
 # 库里有哪些 App、各多少条
-./.build/release/notif search
+./.build/release/notif apps
 
-# 某个 App 的通知（bundle id 片段、显示名、中文都能搜）
-./.build/release/notif search bark
-./.build/release/notif search 脚本 5
-./.build/release/notif search com.apple.scripteditor2
+# 某个 App 的通知（bundle id 片段、显示名、中文都能过滤）
+./.build/release/notif list --app bark
+./.build/release/notif list --app 脚本 -n 5
+./.build/release/notif list --app com.apple.scripteditor2
 
 # 某条详情（ID 支持大小写/有无连字符）
 ./.build/release/notif get 85A590DA-DBC2-4D6F-B580-E1775D9D5B55
