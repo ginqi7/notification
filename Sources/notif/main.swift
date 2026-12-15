@@ -7,7 +7,7 @@ let usage = """
 notif — 采集 macOS 本机通知与 iPhone 镜像通知，写入本项目 SQLite
 
 用法:
-  notif run              常驻：AX 实时监听 + 对账轮询（默认）
+  notif serve            常驻：AX 实时监听 + 对账轮询（默认）
   notif once             跑一次对账就退出（可用来验证解析/导入）
   notif list [N]         以 JSON 数组输出最近 N 条（默认 20）
   notif get <ID>         按通知 ID 取一条，输出 JSON 对象（找不到输出 null）
@@ -101,7 +101,7 @@ func printJSON(_ object: Any) {
 // MARK: - 命令
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-let command = arguments.first ?? "run"
+let command = arguments.first ?? "serve"
 
 switch command {
 case "help", "-h", "--help":
@@ -213,7 +213,7 @@ case "ax":
     RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     watcher.stop()
 
-case "run":
+case "serve":
     let db = makeDatabase(config)
     let local = LocalStore()
     let remote = RemoteStore()
