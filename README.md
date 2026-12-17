@@ -14,7 +14,7 @@ swift build -c release
 ./.build/release/notif list -n 20             # 最近 20 条，JSON 数组
 ./.build/release/notif list --app bark       # 某个 App 的通知
 ./.build/release/notif get <ID>        # 某条通知的详情
-./.build/release/notif watch     # 常驻：AX 实时监听 + 对账轮询
+./.build/release/notif watch     # 常驻：AX 实时监听 + 文件变化触发对账 + 60s 兜底轮询
 ```
 
 首次运行需要**辅助功能**权限：
@@ -24,7 +24,7 @@ swift build -c release
 
 | 命令 | 说明 |
 | --- | --- |
-| `watch` | 常驻。AX 实时监听 + 对账轮询（默认命令） |
+| `watch` | 常驻。AX 实时监听 + 文件变化触发对账（镜像/本机存储落盘即同步）+ 60s 兜底轮询（默认命令） |
 | `once` | 跑一次对账就退出，适合验证解析是否正常 |
 | `list [-n N] [--app <关键词>]` | 以 **JSON 数组**输出最近 N 条（默认 20）；`--app` 按 App（bundle id 或显示名，子串匹配，大小写不敏感）过滤 |
 | `apps [N]` | 列出库里有哪些 App 及各多少条（JSON 数组，默认 100） |
@@ -139,7 +139,8 @@ tail -f ~/Library/Logs/notif.log
 | `Config.swift` | 配置读取、默认值 |
 | `AXWatcher.swift` | `AXObserver` 监听 NotificationCenter 横幅 |
 | `Collector.swift` | AX 事件 → 落库（provisional）→ 用 identifier 回存储补全 |
-| `Reconciler.swift` | 对账轮询（本机按 rec_id 水位、镜像按文件指纹） |
+| `Reconciler.swift` | 对账（本机按 rec_id 水位、镜像按文件指纹），支持事件唤醒 + 定时兜底 |
+| `ChangeWatcher.swift` | FSEvents 监听镜像/本机存储目录，变化时立即唤醒对账 |
 | `LocalStore.swift` | 读 `usernoted` 的 SQLite（只读）+ 解 `record.data` |
 | `RemoteStore.swift` | 读 iPhone 镜像的 `Remote/default` 存储 |
 | `BPlist.swift` | 极简 binary plist 解析器（拿到 UID） |

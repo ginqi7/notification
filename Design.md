@@ -157,8 +157,8 @@ AXGroup  subrole=AXNotificationCenterBanner
 
 用于捞 AX 漏掉的通知（勿扰、横幅被关、分组折叠、隐藏预览、进程重启期间的窗口）。
 
-- **间隔**：默认 **60 s**，通过配置项 `reconcile_interval` 可调（不重启也能生效）。
-  缩小到 30 s 能提高镜像通知的捕获率（保留期短），代价是更频繁的目录 `stat`。
+- **触发**：`ChangeWatcher`（FSEvents）递归监听镜像 `Remote/default` 与本机 `usernoted/db2` 目录，文件落盘后约 0.5–1 s 内唤醒对账（去抖 0.35 s）；
+  同时保留 **60 s** 兜底轮询，通过配置项 `reconcile_interval` 可调（不重启也能生效）。
 - **本机**：记 `max(rec_id)` 水位，每个周期查增量 → 补入库。
 - **镜像**：每个周期检查 `Library.plist` 与各 `<SectionUUID>/DeliveredNotifications.plist` 的 `mtime+size`；
   有变化则整份解析，与已入库的 `identifier` 做**差集**入库（该文件是累积列表，不是单条事件）。

@@ -31,6 +31,8 @@ final class RemoteStore {
     }
 
     let root: URL
+    /// 收集器（AX 补全）与对账线程都会访问；缓存需加锁。
+    private let lock = NSRecursiveLock()
     private var libraryCache: (stamp: String, map: [String: String])?
     /// bundleId → 该 section 的解析缓存
     private var sectionCache: [String: (stamp: String, items: [Notification])]
@@ -58,6 +60,8 @@ final class RemoteStore {
 
     /// `Library.plist`：bundle id → SectionUUID。按 mtime+size 缓存。
     func library() -> [String: String] {
+        lock.lock()
+        defer { lock.unlock() }
         let url = root.appendingPathComponent("Library.plist")
         let stamp = FileStamp.of(url)
         if let cache = libraryCache, cache.stamp == stamp { return cache.map }
@@ -86,6 +90,8 @@ final class RemoteStore {
 
     /// 某个 section 的通知列表（累积，未清除的都在）。
     func notifications(bundleId: String) -> [Notification] {
+        lock.lock()
+        defer { lock.unlock() }
         guard let url = deliveredURL(bundleId: bundleId) else { return [] }
         let stamp = FileStamp.of(url)
         if let cache = sectionCache[bundleId], cache.stamp == stamp { return cache.items }
@@ -96,6 +102,8 @@ final class RemoteStore {
 
     /// 按通知 ID 在所有 section 里查找（AX 事件之后用它补全）。
     func lookup(identifier: String) -> Notification? {
+        lock.lock()
+        defer { lock.unlock() }
         let normalized = Identifiers.normalize(identifier)
         for bundleId in library().keys {
             for item in notifications(bundleId: bundleId)
@@ -108,6 +116,8 @@ final class RemoteStore {
 
     /// 对账用：返回「文件发生变化」的 bundleId 列表。
     func changedSections() -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
         var changed: [String] = []
         for (bundleId, _) in library() {
             guard let url = deliveredURL(bundleId: bundleId) else { continue }
@@ -119,7 +129,9 @@ final class RemoteStore {
 
     /// 所有当前存在 DeliveredNotifications.plist 的 bundleId。
     func existingSections() -> [String] {
-        library().keys.filter { deliveredURL(bundleId: $0) != nil }
+        lock.lock()
+        defer { lock.unlock() }
+        return library().keys.filter { deliveredURL(bundleId: $0) != nil }
     }
 
     // MARK: - 解析

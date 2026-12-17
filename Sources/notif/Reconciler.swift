@@ -10,6 +10,7 @@ final class Reconciler {
     private let local: LocalStore?
     private let remote: RemoteStore
     private let collector: Collector
+    private let wakeup = DispatchSemaphore(value: 0)
 
     init(db: Database, local: LocalStore?, remote: RemoteStore, collector: Collector) {
         self.db = db
@@ -24,6 +25,10 @@ final class Reconciler {
         var pendingCompleted = 0
         var pendingRemaining = 0
         var appNamesFilled = 0
+
+        var hasChanges: Bool {
+            localImported + remoteImported + pendingCompleted + pendingRemaining + appNamesFilled > 0
+        }
 
         var description: String {
             "本机 +\(localImported) 条，镜像 +\(remoteImported) 条，"
@@ -96,14 +101,42 @@ final class Reconciler {
         return summary
     }
 
+    /// 由文件监听触发：立即唤醒常驻循环做一次对账。
+    func trigger() {
+        wakeup.signal()
+    }
+
     /// 常驻循环：每轮重新读配置，因此改 `reconcile_interval` 不需要重启。
     func loop() {
         while true {
             let config = Config.load()
             collector.update(config: config)
             let summary = runOnce(incremental: true)
-            Log.info("对账完成：\(summary.description)；下次 \(Int(config.reconcileInterval))s 后")
-            Thread.sleep(forTimeInterval: config.reconcileInterval)
+            if summary.hasChanges {
+                Log.info("对账完成：\(summary.description)；下次 \(Int(config.reconcileInterval))s 后")
+            } else {
+                Log.debug("对账完成：无变化；下次 \(Int(config.reconcileInterval))s 后")
+            }
+            waitForNext(interval: config.reconcileInterval)
+        }
+    }
+
+    /// 等下一个周期；期间若收到文件变化事件则提前返回（并做短暂合并）。
+    private func waitForNext(interval: TimeInterval) {
+        let deadline = Date().addingTimeInterval(interval)
+        var triggered = false
+        while true {
+            let remaining = deadline.timeIntervalSinceNow
+            if remaining <= 0 { break }
+            if wakeup.wait(timeout: .now() + remaining) == .success {
+                triggered = true
+                break
+            }
+        }
+        if triggered {
+            // 合并同一轮写入产生的多个事件（plist 写入、附件写入、索引更新等）。
+            Thread.sleep(forTimeInterval: 0.35)
+            while wakeup.wait(timeout: .now()) == .success {}
         }
     }
 }

@@ -261,6 +261,19 @@ case "watch":
     thread.name = "notif.reconciler"
     thread.start()
 
+    // 文件变化监听：镜像存储和本机 usernoted 库一落盘就立即唤醒对账。
+    let changeWatcher = ChangeWatcher(paths: [
+        remote.root.path,
+        URL(fileURLWithPath: LocalStore.defaultPath).deletingLastPathComponent().path
+    ]) {
+        reconciler.trigger()
+    }
+    if changeWatcher.start() {
+        Log.info("文件变化监听已启动（镜像 + 本机存储）")
+    } else {
+        Log.warn("文件变化监听未启动，仅靠 \(Int(config.reconcileInterval))s 轮询")
+    }
+
     Log.info("notif 已启动（Ctrl-C 退出）")
     signal(SIGINT) { _ in
         Log.info("收到 SIGINT，退出")
